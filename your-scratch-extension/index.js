@@ -428,7 +428,7 @@ class Scratch3YourExtension {
                         
                     }
                 }, // Fin envioBle
-/*
+
                 {    // name of the function where your block code lives
                     opcode: 'AttaSimulacion',
                     blockType: BlockType.LOOP,
@@ -439,9 +439,8 @@ class Scratch3YourExtension {
                     // true if this block should end a stack
                     terminal: false,
                     filter: [ TargetType.SPRITE],
-                    // arguments used in the block} 
+                    // arguments used in the block}
                 }, // Fin envioBle
-*/
 
                 { // name of the function where your block code lives
                     opcode: 'AttaEnvioBLE',
@@ -466,7 +465,28 @@ class Scratch3YourExtension {
                             type: ArgumentType.STRING
                         }
                     }
-                }, // Fin envioBle  
+                }, // Fin envioBle
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaSimularSecuencia',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Simular secuencia de comandos [mensaje]',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        mensaje: {
+                            defaultValue: ' ',
+                            type: ArgumentType.STRING
+                        }
+                    }
+                }, // Fin AttaSimularSecuencia
 
 
                 {
@@ -2339,29 +2359,308 @@ class Scratch3YourExtension {
     */ 
 
     AttaEnvioBLE(args,util){
-          escribirMensajeBLE(args.mensajeBle);        
+          escribirMensajeBLE(args.mensajeBle);
     };
 
     /**
-    *  Método para el bloque que reconecta con dispositivos Bluetooth y se pueda seleccionar uno nuevo 
+    *  Método para el bloque que reproduce visualmente, paso a paso, una secuencia de comandos
+    *  previamente concatenada (formato ATINI + [AV|RE|GI|GD]### repetido + ATFIN), sin usar BLE.
+    *  Se ejecuta un comando por cada intervalo de tiempo para que se vea al AttaBot avanzando.
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    *   @property {string} mensaje - string de comandos a simular (el mismo formato que arma "Concatenar comando")
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaSimularSecuencia({mensaje},util){
+        const PASO_MS = 600;
+
+        if (typeof util.stackFrame.comandos === 'undefined') {
+            let cuerpo = String(mensaje);
+            if (cuerpo.indexOf('ATINI') === 0) {
+                cuerpo = cuerpo.slice(5);
+            }
+            const finIdx = cuerpo.lastIndexOf('ATFIN');
+            if (finIdx !== -1) {
+                cuerpo = cuerpo.slice(0, finIdx);
+            }
+            const comandos = [];
+            for (let i = 0; i + 5 <= cuerpo.length; i += 5) {
+                comandos.push({
+                    codigo: cuerpo.substr(i, 2),
+                    valor: parseInt(cuerpo.substr(i + 2, 3), 10)
+                });
+            }
+            util.stackFrame.comandos = comandos;
+            util.stackFrame.indice = 0;
+            util.stackFrame.timer = null;
+            util.stackFrame.migajas = [];
+            // mundoX/mundoY: acumulador SIN límite de cuánto se ha "movido" el AttaBot en el
+            // mundo (aunque el sprite se queda fijo en pantalla). No se usa directo para
+            // posicionar el fondo -- eso lo hace _posicionarTejas con envoltura (wrap), para
+            // que las tejas de cuadrícula se reciclen y nunca se acabe el mapa.
+            util.stackFrame.mundoX = 0;
+            util.stackFrame.mundoY = 0;
+            // El sprite trae una dirección inicial "torcida" (heredada del modo pista, no del
+            // modo cuadrícula). Si no se alinea a un ángulo cardinal (0° = arriba) antes de
+            // empezar, cada avance queda en diagonal respecto a la cuadrícula, y el desfase se
+            // nota cada vez más con cada giro. Se alinea aquí, una sola vez, al iniciar.
+            util.target.setDirection(0);
+            this._borrarMigajas();
+            this._prepararTejas();
+            this._posicionarTejas(0, 0);
+        }
+
+        const comandos = util.stackFrame.comandos;
+        if (util.stackFrame.indice >= comandos.length) {
+            return; // secuencia terminada
+        }
+
+        if (!util.stackFrame.timer) {
+            // arranca un nuevo paso: calcular el destino y dejar la migaja en la celda de partida
+            const {codigo, valor} = comandos[util.stackFrame.indice];
+            util.stackFrame.esMovimiento = (codigo === 'AV' || codigo === 'RE');
+            let etiqueta = '';
+
+            if (util.stackFrame.esMovimiento) {
+                const distancia = codigo === 'AV' ? valor : -valor;
+                const steps = 5 * distancia;
+                const radians = MathUtil.degToRad(90 - util.target.direction);
+                util.stackFrame.mundoDesdeX = util.stackFrame.mundoX;
+                util.stackFrame.mundoDesdeY = util.stackFrame.mundoY;
+                util.stackFrame.mundoHastaX = util.stackFrame.mundoX + steps * Math.cos(radians);
+                util.stackFrame.mundoHastaY = util.stackFrame.mundoY + steps * Math.sin(radians);
+                util.stackFrame.migajas.push({x: util.stackFrame.mundoX, y: util.stackFrame.mundoY});
+                this._agregarMigaja();
+                etiqueta = codigo === 'AV' ? `Avanzar ${valor} cm` : `Retroceder ${valor} cm`;
+            } else if (codigo === 'GI') {
+                util.target.setDirection(util.target.direction - valor);
+                etiqueta = `Girar izquierda ${valor}°`;
+            } else if (codigo === 'GD') {
+                util.target.setDirection(util.target.direction + valor);
+                etiqueta = `Girar derecha ${valor}°`;
+            }
+
+            this.mostrarComandoActual(util, etiqueta);
+            util.stackFrame.timer = new Timer();
+            util.stackFrame.timer.start();
+        }
+
+        const avance = Math.min(util.stackFrame.timer.timeElapsed() / PASO_MS, 1);
+        if (util.stackFrame.esMovimiento) {
+            util.stackFrame.mundoX = util.stackFrame.mundoDesdeX +
+                (util.stackFrame.mundoHastaX - util.stackFrame.mundoDesdeX) * avance;
+            util.stackFrame.mundoY = util.stackFrame.mundoDesdeY +
+                (util.stackFrame.mundoHastaY - util.stackFrame.mundoDesdeY) * avance;
+            this._posicionarTejas(util.stackFrame.mundoX, util.stackFrame.mundoY);
+            this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
+        }
+
+        if (avance < 1) {
+            util.yield();
+        } else {
+            util.stackFrame.timer = null;
+            util.stackFrame.indice++;
+            if (util.stackFrame.indice < comandos.length) {
+                util.yield();
+            } else {
+                util.stackFrame.migajas.push({x: util.stackFrame.mundoX, y: util.stackFrame.mundoY});
+                this._agregarMigaja();
+                this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
+                this.mostrarComandoActual(util, 'Listo');
+            }
+        }
+    };
+
+    /**
+    *  Método auxiliar que actualiza la variable global "Comando actual" (mostrada como
+    *  etiqueta de texto abajo del escenario durante la simulación) con el paso en curso.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    * @param {string} texto - texto a mostrar, ej. "Avanzar 25 cm"
+    */
+    mostrarComandoActual(util, texto){
+        const variable = util.target.lookupVariableByNameAndType('Comando actual', '');
+        if (variable) {
+            variable.value = texto;
+        }
+    };
+
+    /**
+    *  Elimina los clones del sprite "Migaja" que hayan quedado de una simulación anterior.
+    *  La capa de lápiz queda oculta detrás del sprite "FondoCuadricula" (el orden fijo de Scratch
+    *  es fondo -> lápiz -> sprites), así que el camino de migajas se dibuja con clones en vez de
+    *  con el lápiz, para que se vean por encima del fondo.
+    */
+    _borrarMigajas(){
+        const original = this.runtime.getSpriteTargetByName('Migaja');
+        if (!original) return;
+        for (const clon of this.runtime.targets.filter(t => t.sprite === original.sprite && !t.isOriginal)) {
+            this.runtime.disposeTarget(clon);
+            this.runtime.stopForTarget(clon);
+        }
+    };
+
+    /**
+    *  Crea un nuevo clon del sprite "Migaja" (inicialmente invisible; _reposicionarMigajas
+    *  lo ubica y lo muestra) para representar una celda visitada más en el camino.
+    */
+    _agregarMigaja(){
+        const original = this.runtime.getSpriteTargetByName('Migaja');
+        if (!original) return;
+        const clon = original.makeClone();
+        if (clon) {
+            this.runtime.addTarget(clon);
+            clon.goBehindOther(original);
+        }
+    };
+
+    /**
+    *  Reposiciona todos los clones de "Migaja" según la posición actual del AttaBot en el mundo
+    *  (mundoX/mundoY), para que se vean en el lugar correcto relativo a la cámara (que sigue
+    *  siempre al AttaBot, fijo en el centro de la pantalla), y los muestra.
+    * @param {number} mundoX - posición X actual del AttaBot en espacio-mundo
+    * @param {number} mundoY - posición Y actual del AttaBot en espacio-mundo
+    * @param {Array<{x:number,y:number}>} migajas - puntos en espacio-mundo a dibujar
+    */
+    _reposicionarMigajas(mundoX, mundoY, migajas){
+        const original = this.runtime.getSpriteTargetByName('Migaja');
+        if (!original || !migajas) return;
+        const clones = this.runtime.targets.filter(t => t.sprite === original.sprite && !t.isOriginal);
+        for (let i = 0; i < clones.length && i < migajas.length; i++) {
+            const m = migajas[i];
+            clones[i].setXY(m.x - mundoX, m.y - mundoY);
+            clones[i].setVisible(true);
+        }
+        this.runtime.requestRedraw();
+    };
+
+    /**
+    *  Crea (si hace falta) las 8 "tejas" (clones) que rodean al sprite FondoCuadricula, para
+    *  formar una cuadrícula 3x3 de mosaicos. Se llama una vez al iniciar cada simulación.
+    *  Con esto la cuadrícula se puede reciclar indefinidamente (ver _posicionarTejas) sin
+    *  importar qué tan lejos se mueva el AttaBot.
+    */
+    _prepararTejas(){
+        const original = this.runtime.getSpriteTargetByName('FondoCuadricula');
+        if (!original) return;
+        for (const clon of this.runtime.targets.filter(t => t.sprite === original.sprite && !t.isOriginal)) {
+            this.runtime.disposeTarget(clon);
+            this.runtime.stopForTarget(clon);
+        }
+        original.setVisible(true);
+        for (let k = 0; k < 8; k++) {
+            const clon = original.makeClone();
+            if (clon) {
+                this.runtime.addTarget(clon);
+                clon.goBehindOther(original);
+                clon.setVisible(true);
+            }
+        }
+    };
+
+    /**
+    *  Ubica el sprite FondoCuadricula y sus 8 clones en un mosaico 3x3 alrededor de la cámara,
+    *  "envolviendo" (wrap) la posición de cada teja para que el patrón se recicle sin fin en
+    *  vez de acabarse en un borde. El AttaBot se queda fijo en (0,0); lo que se mueve es la
+    *  cuadrícula, en sentido contrario a como se movería el AttaBot en el mundo.
+    * @param {number} mundoX - posición X actual del AttaBot en espacio-mundo
+    * @param {number} mundoY - posición Y actual del AttaBot en espacio-mundo
+    */
+    _posicionarTejas(mundoX, mundoY){
+        const original = this.runtime.getSpriteTargetByName('FondoCuadricula');
+        if (!original) return;
+        const TEJA_ANCHO = 480;
+        const TEJA_ALTO = 360;
+        const envolver = (v, tam) => {
+            let m = v % tam;
+            if (m < -tam / 2) m += tam;
+            if (m >= tam / 2) m -= tam;
+            return m;
+        };
+        const offX = envolver(-mundoX, TEJA_ANCHO);
+        const offY = envolver(-mundoY, TEJA_ALTO);
+        original.setXY(offX, offY);
+        const offsets = [
+            {i: -1, j: -1}, {i: -1, j: 0}, {i: -1, j: 1},
+            {i: 0, j: -1}, {i: 0, j: 1},
+            {i: 1, j: -1}, {i: 1, j: 0}, {i: 1, j: 1}
+        ];
+        const clones = this.runtime.targets.filter(t => t.sprite === original.sprite && !t.isOriginal);
+        for (let k = 0; k < clones.length && k < offsets.length; k++) {
+            const {i, j} = offsets[k];
+            clones[k].setXY(offX + i * TEJA_ANCHO, offY + j * TEJA_ALTO);
+        }
+        this.runtime.requestRedraw();
+    };
+
+    /**
+    *  Método auxiliar que mueve el sprite gráficamente (igual que el modo simulación de AttaAvanzar/AttaRetroceder)
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    * @param {int} distancia_cm - distancia a mover (negativa para retroceder)
+    */
+    moverGrafico(util, distancia_cm){
+        const steps = 5*distancia_cm;
+        const radians = MathUtil.degToRad(90 - util.target.direction);
+        const dx = steps * Math.cos(radians);
+        const dy = steps * Math.sin(radians);
+        util.target.setXY(util.target.x + dx, util.target.y + dy);
+    };
+
+    /**
+    *  Método auxiliar usado solo por AttaSimularSecuencia: en vez de mover al AttaBot (que se queda
+    *  fijo en el centro del escenario), mueve el sprite "FondoCuadricula" en sentido contrario,
+    *  dando la ilusión de que la cuadrícula se desplaza bajo el robot.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    * @param {int} distancia_cm - distancia a mover (negativa para retroceder)
+    */
+    moverFondo(util, distancia_cm){
+        const fondo = this.runtime.getSpriteTargetByName('FondoCuadricula');
+        if (!fondo) {
+            this.moverGrafico(util, distancia_cm);
+            return;
+        }
+        const steps = 5*distancia_cm;
+        const radians = MathUtil.degToRad(90 - util.target.direction);
+        const dx = steps * Math.cos(radians);
+        const dy = steps * Math.sin(radians);
+        fondo.setXY(fondo.x - dx, fondo.y - dy);
+    };
+
+    /**
+    *  Método para el bloque que reconecta con dispositivos Bluetooth y se pueda seleccionar uno nuevo
     * 
     * @param {object} args - argumentos declarados del bloque en GetInfo().
     * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
     */ 
 
     async AttaReconectar(args,util){
-      dispositivoBLE = await navigator.bluetooth.requestDevice({
-        filters: [{ services: [SERVICIO_UUID] }],
-     });
+      if (!navigator.bluetooth) {
+          console.warn("Web Bluetooth no está soportado en este navegador.");
+          return;
+      }
+      try {
+          dispositivoBLE = await navigator.bluetooth.requestDevice({
+              filters: [{ services: [SERVICIO_UUID] }],
+          });
+          await conectarGatt(dispositivoBLE);
+          console.log("AttaBot conectado:", dispositivoBLE.name);
+      } catch (error) {
+          console.error("Error al conectar con el AttaBot:", error);
+          alert("No se pudo conectar con el AttaBot: " + error.message);
+      }
     };
-/*   
+
+    /**
+    *  Método para el bloque C que fuerza el modo gráfico/simulación: los bloques de movimiento
+    *  dentro de este bloque mueven el sprite en el escenario en vez de concatenar comandos BLE.
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
     AttaSimulacion(args,util){
         this.varModoTransmision= false;
-        util.startBranch(1, false); //eliminar y pasar a command luego
+        util.startBranch(1, false);
     };
-*/
+
     /**
-    *  Método para el bloque variable del string de comandos 
+    *  Método para el bloque variable del string de comandos
     * 
     * @param {object} args - argumentos declarados del bloque en GetInfo().
     * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
@@ -2704,6 +3003,20 @@ async function obtenerDispositivo() {
   return dispositivoBLE;
 }
 
+// Evita que dos llamadas a gatt.connect() sobre el mismo dispositivo se
+// disparen al mismo tiempo (produce "GATT operation already in progress").
+// Todas las conexiones pasan por esta promesa compartida.
+let conexionGattEnCurso = null;
+
+async function conectarGatt(dispositivo) {
+  if (!conexionGattEnCurso) {
+    conexionGattEnCurso = dispositivo.gatt.connect().finally(() => {
+      conexionGattEnCurso = null;
+    });
+  }
+  return conexionGattEnCurso;
+}
+
 /**
  * Función asícrona que escribe al dispositivo bluetooth según el UUID de servicio (Attabots-STEM) y característica (comandos)
  * Utiliza Web Bluetooth. Disponibilidad según navegador. Funciona en Android, iOS, Windows, MacOS, Linux y Chromebooks.
@@ -2716,7 +3029,7 @@ async function obtenerDispositivo() {
  */
 async function escribirMensajeBLE(varMensajeBLE) {
     if (!navigator.bluetooth) {
-        alert("Web Bluetooth no está soportado en este navegador.");
+        console.warn("Web Bluetooth no está soportado en este navegador.");
         return;
     }
 
@@ -2725,7 +3038,7 @@ async function escribirMensajeBLE(varMensajeBLE) {
         const dispositivo = await obtenerDispositivo();
 
         // 2. Conectar al servidor GATT
-        const servidor = await dispositivo.gatt.connect();
+        const servidor = await conectarGatt(dispositivo);
 
         // 3. Obtener el servicio y la característica
         const servicio = await servidor.getPrimaryService(SERVICIO_UUID);
@@ -2739,6 +3052,7 @@ async function escribirMensajeBLE(varMensajeBLE) {
         console.log("Mensaje escrito correctamente:", varMensajeBLE);
     } catch (error) {
         console.error("Error en la comunicación BLE:", error);
+        alert("No se pudo transmitir al AttaBot: " + error.message);
     }
         
 };    //FuncionBLE FInal 
