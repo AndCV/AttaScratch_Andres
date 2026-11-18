@@ -1,5 +1,147 @@
+diff --git a/src/components/blocks/blocks.css b/src/components/blocks/blocks.css
+index 583f587..7ea9c37 100644
+--- a/src/components/blocks/blocks.css
++++ b/src/components/blocks/blocks.css
+@@ -97,3 +97,12 @@
+     min-width: auto;
+     min-height: auto;
+ }
++
++/*
++    Hide specific AttaBot movement blocks wherever they appear on the main workspace
++    (not the palette/flyout), via the "atta-hidden-block" class applied in blocks.jsx.
++    VM execution does not depend on this rendering, so hidden blocks still run.
++*/
++.blocks :global(svg.blocklySvg) :global(.atta-hidden-block) {
++    visibility: hidden;
++}
+diff --git a/src/containers/blocks.jsx b/src/containers/blocks.jsx
+index 5756249..cccf615 100644
+--- a/src/containers/blocks.jsx
++++ b/src/containers/blocks.jsx
+@@ -45,6 +45,12 @@ const DroppableBlocks = DropAreaHOC([
+     DragConstants.BACKPACK_CODE
+ ])(BlocksComponent);
+ 
++// Oculta (en el workspace principal, no en la paleta) la forma de todos los bloques
++// que YA EXISTÍAN en un sprite la primera vez que se abre su código, para no revelar
++// cómo está armado el proyecto. Cualquier bloque que el usuario agregue después de
++// ese punto (en cualquier sprite) se queda visible con normalidad.
++const ATTA_HIDDEN_BLOCK_CLASS = 'atta-hidden-block';
++
+ class Blocks extends React.Component {
+     constructor (props) {
+         super(props);
+@@ -73,6 +79,8 @@ class Blocks extends React.Component {
+             'onVisualReport',
+             'onWorkspaceUpdate',
+             'onWorkspaceMetricsChange',
++            'captureAttaBaseline',
++            'hideAttaOriginalBlocks',
+             'setBlocks',
+             'setLocale'
+         ]);
+@@ -80,6 +88,12 @@ class Blocks extends React.Component {
+         this.ScratchBlocks.statusButtonCallback = this.handleConnectionModalStart;
+         this.ScratchBlocks.recordSoundCallback = this.handleOpenSoundRecorder;
+ 
++        // targetId -> Set<blockId> de los bloques que ya existían en ese sprite la
++        // primera vez que se cargó su workspace (ver captureAttaBaseline/hideAttaOriginalBlocks).
++        this.attaBaselineBlocks = new Map();
++        // lo mismo pero para los comentarios (notas amarillas) del workspace.
++        this.attaBaselineComments = new Map();
++
+         this.state = {
+             prompt: null
+         };
+@@ -249,8 +263,50 @@ class Blocks extends React.Component {
+         }
+     }
+ 
++    captureAttaBaseline () {
++        const target = this.props.vm.editingTarget;
++        if (!target || !this.workspace) return;
++        // solo la primera vez que vemos el workspace de este sprite: lo que ya esté
++        // ahí en este momento es "del proyecto" y debe quedar oculto para siempre.
++        if (this.attaBaselineBlocks.has(target.id)) return;
++        const ids = this.workspace.getAllBlocks(false).map(block => block.id);
++        this.attaBaselineBlocks.set(target.id, new Set(ids));
++        const commentIds = (this.workspace.getTopComments ?
++            this.workspace.getTopComments(false) : []).map(comment => comment.id);
++        this.attaBaselineComments.set(target.id, new Set(commentIds));
++    }
++    hideAttaOriginalBlocks () {
++        if (!this.workspace || this.workspace.isFlyout) return;
++        const target = this.props.vm.editingTarget;
++        if (!target) return;
++        const baseline = this.attaBaselineBlocks.get(target.id);
++        if (baseline) {
++            this.workspace.getAllBlocks(false).forEach(block => {
++                const svgRoot = block.getSvgRoot && block.getSvgRoot();
++                if (!svgRoot) return;
++                if (baseline.has(block.id)) {
++                    svgRoot.classList.add(ATTA_HIDDEN_BLOCK_CLASS);
++                } else {
++                    svgRoot.classList.remove(ATTA_HIDDEN_BLOCK_CLASS);
++                }
++            });
++        }
++        const baselineComments = this.attaBaselineComments.get(target.id);
++        if (baselineComments && this.workspace.getTopComments) {
++            this.workspace.getTopComments(false).forEach(comment => {
++                const svgRoot = comment.getSvgRoot && comment.getSvgRoot();
++                if (!svgRoot) return;
++                if (baselineComments.has(comment.id)) {
++                    svgRoot.classList.add(ATTA_HIDDEN_BLOCK_CLASS);
++                } else {
++                    svgRoot.classList.remove(ATTA_HIDDEN_BLOCK_CLASS);
++                }
++            });
++        }
++    }
+     attachVM () {
+         this.workspace.addChangeListener(this.props.vm.blockListener);
++        this.workspace.addChangeListener(this.hideAttaOriginalBlocks);
+         this.flyoutWorkspace = this.workspace
+             .getFlyout()
+             .getWorkspace();
+@@ -402,6 +458,9 @@ class Blocks extends React.Component {
+         // fresh workspace and we don't want any changes made to another sprites
+         // workspace to be 'undone' here.
+         this.workspace.clearUndo();
++
++        this.captureAttaBaseline();
++        this.hideAttaOriginalBlocks();
+     }
+     handleMonitorsUpdate (monitors) {
+         // Update the checkboxes of the relevant monitors.
+diff --git a/src/containers/gui.jsx b/src/containers/gui.jsx
+index c10df0f..8793df6 100644
+--- a/src/containers/gui.jsx
++++ b/src/containers/gui.jsx
+@@ -45,6 +45,9 @@ class GUI extends React.Component {
+         setIsScratchDesktop(this.props.isScratchDesktop);
+         this.props.onStorageInit(storage);
+         this.props.onVmInit(this.props.vm);
++        // Ayuda de depuracion: exponer el vm en window para poder inspeccionar/forzar estado
++        // desde pruebas automatizadas (puppeteer) sin tener que simular clics para todo.
++        window.vm = this.props.vm;
+     }
+     componentDidUpdate (prevProps) {
+         if (this.props.projectId !== prevProps.projectId && this.props.projectId !== null) {
+@@ -54,6 +57,10 @@ class GUI extends React.Component {
+             // this only notifies container when a project changes from not yet loaded to loaded
+             // At this time the project view in www doesn't need to know when a project is unloaded
+             this.props.onProjectLoaded();
++            // Arrancar automaticamente el proyecto (como si se hubiera tocado la banderita
++            // verde) apenas termina de cargar, para que el Pendant/simulacion este listo sin
++            // que el usuario tenga que hacer clic primero.
++            this.props.vm.greenFlag();
+         }
+     }
+     render () {
 diff --git a/src/lib/libraries/extensions/index.jsx b/src/lib/libraries/extensions/index.jsx
-index ba18b91..e316f38 100644
+index ba18b91..026a142 100644
 --- a/src/lib/libraries/extensions/index.jsx
 +++ b/src/lib/libraries/extensions/index.jsx
 @@ -1,6 +1,9 @@
@@ -28,3 +170,64 @@ index ba18b91..e316f38 100644
      {
          name: (
              <FormattedMessage
+diff --git a/src/playground/player.jsx b/src/playground/player.jsx
+index ae4cba1..d5972ff 100644
+--- a/src/playground/player.jsx
++++ b/src/playground/player.jsx
+@@ -19,20 +19,37 @@ if (process.env.NODE_ENV === 'production' && typeof window === 'object') {
+ 
+ import styles from './player.css';
+ 
+-const Player = ({isPlayerOnly, onSeeInside, projectId}) => (
+-    <Box className={classNames(isPlayerOnly ? styles.stageOnly : styles.editor)}>
+-        {isPlayerOnly && <button onClick={onSeeInside}>{'See inside'}</button>}
+-        <GUI
+-            canEditTitle
+-            enableCommunity
+-            isPlayerOnly={isPlayerOnly}
+-            projectId={projectId}
+-        />
+-    </Box>
+-);
++// react-redux's connect() merges stateProps over ownProps by default, so the
++// `isPlayerOnly` prop passed to <WrappedPlayer isPlayerOnly /> below was always
++// overridden by the mode reducer's initial state (isPlayerOnly: false) -- this
++// standalone entry never actually turned player-only mode on, so it rendered the
++// full editor (with useEditorDragStyle true) even though it looked like a player.
++// Dispatch setPlayer(true) once on mount to actually enter player mode here.
++class Player extends React.Component {
++    componentDidMount () {
++        if (!this.props.isPlayerOnly) {
++            this.props.onEnterPlayerOnly();
++        }
++    }
++    render () {
++        const {isPlayerOnly, onSeeInside, projectId} = this.props;
++        return (
++            <Box className={classNames(isPlayerOnly ? styles.stageOnly : styles.editor)}>
++                {isPlayerOnly && <button onClick={onSeeInside}>{'See inside'}</button>}
++                <GUI
++                    canEditTitle
++                    enableCommunity
++                    isPlayerOnly={isPlayerOnly}
++                    projectId={projectId}
++                />
++            </Box>
++        );
++    }
++}
+ 
+ Player.propTypes = {
+     isPlayerOnly: PropTypes.bool,
++    onEnterPlayerOnly: PropTypes.func,
+     onSeeInside: PropTypes.func,
+     projectId: PropTypes.string
+ };
+@@ -42,6 +59,7 @@ const mapStateToProps = state => ({
+ });
+ 
+ const mapDispatchToProps = dispatch => ({
++    onEnterPlayerOnly: () => dispatch(setPlayer(true)),
+     onSeeInside: () => dispatch(setPlayer(false))
+ });
+ 

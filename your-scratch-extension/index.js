@@ -41,6 +41,39 @@ const ColorParam = {
 // Importar bloques
 const uid = require('../../util/uid'); // o cualquier generador de IDs únicos    
 const idExtension='AttaBotSTEM' ;
+// Coordenadas del ejercicio "ejercicio_parqueo": casilla de inicio (donde arranca el AttaBot,
+// representando el carro atrapado) y zona de salida (meta), fijas en espacio de escenario
+// porque este ejercicio usa un solo fondo (no la cuadrícula infinita del simulador general).
+const ATTA_PARQUEO_INICIO_X = -111.25;
+const ATTA_PARQUEO_INICIO_Y = 132.5;
+const ATTA_PARQUEO_INICIO_DIR = 0;
+const ATTA_PARQUEO_META_X = 170;
+const ATTA_PARQUEO_META_Y = -40;
+const ATTA_PARQUEO_META_RADIO = 60;
+// Nivel del efecto "fantasma" aplicado al FONDO (no a los sprites) mientras se arma la
+// secuencia de comandos con el Pendant, para que los botones resalten sobre un fondo
+// desvanecido. 0 = fondo normal (durante la simulación), 100 = invisible.
+const ATTA_PARQUEO_FONDO_FANTASMA = 90;
+// Coordenadas del ejercicio "Carrera en el parque": Carmen arranca en el mismo punto que el
+// ejercicio de parqueo (INICIO, que también es la META al cerrar el rectángulo) y debe pasar,
+// EN ORDEN y sin saltarse ninguno, por los 3 puestos de hidratación restantes antes de volver
+// a cerrar la figura en INICIO. Las 4 esquinas forman un rectángulo que el lápiz va dibujando.
+// Rectangulo centrado en el escenario (0,0), con medidas redondas (300 x 150 = 60cm x 30cm
+// al valor por defecto de 5 unidades de escenario por cm) para que SI se pueda cerrar un
+// rectangulo perfecto usando la misma distancia/angulo en los lados opuestos. El borde
+// superior se bajo ademas un poco mas para no quedar pegado a la "isla" de mensaje.
+const ATTA_CARRERA_INICIO_X = -150;
+const ATTA_CARRERA_INICIO_Y = 75;
+const ATTA_CARRERA_INICIO_DIR = ATTA_PARQUEO_INICIO_DIR;
+const ATTA_CARRERA_PARADAS = [
+    {x: 150, y: 75},                // Puesto 1 (arriba-derecha)
+    {x: 150, y: -75},               // Puesto 2 (abajo-derecha)
+    {x: -150, y: -75},              // Puesto 3 (abajo-izquierda)
+    {x: ATTA_CARRERA_INICIO_X, y: ATTA_CARRERA_INICIO_Y} // cierre: de vuelta a INICIO/META
+];
+const ATTA_CARRERA_RADIO = 60;
+const ATTA_CARRERA_COLOR_LAPIZ = '#E63946';
+const ATTA_CARRERA_GROSOR_LAPIZ = 8;
 //BLE
 const SERVICIO_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
 const CARACTERISTICA_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
@@ -386,6 +419,17 @@ class Scratch3YourExtension {
                 }, // Fin MensajeBLE
 
                 {    // name of the function where your block code lives
+                    opcode: 'AttaEstadoBLE',
+                    blockType: BlockType.REPORTER,
+
+                    // label to display on the block
+                    text: 'estado bluetooth',
+
+                    // true if this block should end a stack
+                    terminal: false
+                }, // Fin EstadoBLE
+
+                {    // name of the function where your block code lives
                     opcode: 'AttaReconectar',
                     blockType: BlockType.COMMAND,
 
@@ -487,6 +531,116 @@ class Scratch3YourExtension {
                         }
                     }
                 }, // Fin AttaSimularSecuencia
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaSimularParqueo',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Simular parqueo con comandos [mensaje]',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        mensaje: {
+                            defaultValue: ' ',
+                            type: ArgumentType.STRING
+                        }
+                    }
+                }, // Fin AttaSimularParqueo
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaReiniciarParqueo',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Reiniciar ejercicio de parqueo',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE]
+                }, // Fin AttaReiniciarParqueo
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaSimularCarrera',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Simular carrera en el parque con comandos [mensaje]',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        mensaje: {
+                            defaultValue: ' ',
+                            type: ArgumentType.STRING
+                        }
+                    }
+                }, // Fin AttaSimularCarrera
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaReiniciarCarrera',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Reiniciar carrera en el parque',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE]
+                }, // Fin AttaReiniciarCarrera
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaFondoDesvanecido',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Desvanecer fondo [desvanecido]',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        desvanecido: {
+                            type: ArgumentType.BOOLEAN,
+                            defaultValue: true
+                        }
+                    }
+                }, // Fin AttaFondoDesvanecido
+
+                {
+                    // name of the function where your block code lives
+                    opcode: 'AttaBotonListo',
+                    blockType: BlockType.COMMAND,
+
+                    // label to display on the block
+                    text: 'Mostrar botón Listo [visible]',
+
+                    // true if this block should end a stack
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        visible: {
+                            type: ArgumentType.BOOLEAN,
+                            defaultValue: true
+                        }
+                    }
+                }, // Fin AttaBotonListo
 
 
                 {
@@ -2359,7 +2513,15 @@ class Scratch3YourExtension {
     */ 
 
     AttaEnvioBLE(args,util){
-          escribirMensajeBLE(args.mensajeBle);
+          const conectado = !!(dispositivoBLE && dispositivoBLE.gatt && dispositivoBLE.gatt.connected);
+          if (conectado) {
+              escribirMensajeBLE(args.mensajeBle);
+              return;
+          }
+          // Sin AttaBot conectado: en vez de intentar transmitir (lo que fallaría y mostraría
+          // la alerta de "No se pudo transmitir..."), se reutiliza la simulación visual ya
+          // existente para que el usuario vea el recorrido en pantalla, sin advertencias.
+          this.AttaSimularSecuencia({mensaje: args.mensajeBle}, util);
     };
 
     /**
@@ -2371,7 +2533,7 @@ class Scratch3YourExtension {
     * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
     */
     AttaSimularSecuencia({mensaje},util){
-        const PASO_MS = 600;
+        const PASO_MS = 900;
 
         if (typeof util.stackFrame.comandos === 'undefined') {
             let cuerpo = String(mensaje);
@@ -2393,20 +2555,32 @@ class Scratch3YourExtension {
             util.stackFrame.indice = 0;
             util.stackFrame.timer = null;
             util.stackFrame.migajas = [];
+            // modoFondoFijo: true cuando el escenario ya tiene puesto un fondo de imagen propio
+            // del proyecto (p. ej. una pista o escena dibujada) en vez del fondo en blanco
+            // pensado para la cuadrícula infinita. En ese caso se trabaja directamente sobre
+            // ese fondo (como AttaSimularParqueo/AttaSimularCarrera), sin superponer la
+            // cuadrícula ni mover ninguna cámara -- ver _hayFondoDeImagen.
+            util.stackFrame.modoFondoFijo = this._hayFondoDeImagen();
             // mundoX/mundoY: acumulador SIN límite de cuánto se ha "movido" el AttaBot en el
             // mundo (aunque el sprite se queda fijo en pantalla). No se usa directo para
             // posicionar el fondo -- eso lo hace _posicionarTejas con envoltura (wrap), para
-            // que las tejas de cuadrícula se reciclen y nunca se acabe el mapa.
+            // que las tejas de cuadrícula se reciclen y nunca se acabe el mapa. Solo aplica en
+            // modo cuadrícula (modoFondoFijo en false).
             util.stackFrame.mundoX = 0;
             util.stackFrame.mundoY = 0;
-            // El sprite trae una dirección inicial "torcida" (heredada del modo pista, no del
-            // modo cuadrícula). Si no se alinea a un ángulo cardinal (0° = arriba) antes de
-            // empezar, cada avance queda en diagonal respecto a la cuadrícula, y el desfase se
-            // nota cada vez más con cada giro. Se alinea aquí, una sola vez, al iniciar.
-            util.target.setDirection(0);
             this._borrarMigajas();
-            this._prepararTejas();
-            this._posicionarTejas(0, 0);
+            if (util.stackFrame.modoFondoFijo) {
+                this._establecerBotonListoVisible(false);
+            } else {
+                // El sprite trae una dirección inicial "torcida" (heredada del modo pista, no del
+                // modo cuadrícula). Si no se alinea a un ángulo cardinal (0° = arriba) antes de
+                // empezar, cada avance queda en diagonal respecto a la cuadrícula, y el desfase se
+                // nota cada vez más con cada giro. Se alinea aquí, una sola vez, al iniciar.
+                util.target.setDirection(0);
+                this._prepararTejas();
+                this._posicionarTejas(0, 0);
+                this._establecerBotonListoVisible(false);
+            }
         }
 
         const comandos = util.stackFrame.comandos;
@@ -2424,18 +2598,47 @@ class Scratch3YourExtension {
                 const distancia = codigo === 'AV' ? valor : -valor;
                 const steps = 5 * distancia;
                 const radians = MathUtil.degToRad(90 - util.target.direction);
-                util.stackFrame.mundoDesdeX = util.stackFrame.mundoX;
-                util.stackFrame.mundoDesdeY = util.stackFrame.mundoY;
-                util.stackFrame.mundoHastaX = util.stackFrame.mundoX + steps * Math.cos(radians);
-                util.stackFrame.mundoHastaY = util.stackFrame.mundoY + steps * Math.sin(radians);
-                util.stackFrame.migajas.push({x: util.stackFrame.mundoX, y: util.stackFrame.mundoY});
-                this._agregarMigaja();
+                if (util.stackFrame.modoFondoFijo) {
+                    // Fondo fijo: el AttaBot se mueve en las coordenadas reales del escenario,
+                    // igual que AttaSimularParqueo/AttaSimularCarrera (sin acumulador de "mundo").
+                    util.stackFrame.xDesde = util.target.x;
+                    util.stackFrame.yDesde = util.target.y;
+                    util.stackFrame.xHasta = util.target.x + steps * Math.cos(radians);
+                    util.stackFrame.yHasta = util.target.y + steps * Math.sin(radians);
+                } else {
+                    util.stackFrame.mundoDesdeX = util.stackFrame.mundoX;
+                    util.stackFrame.mundoDesdeY = util.stackFrame.mundoY;
+                    util.stackFrame.mundoHastaX = util.stackFrame.mundoX + steps * Math.cos(radians);
+                    util.stackFrame.mundoHastaY = util.stackFrame.mundoY + steps * Math.sin(radians);
+                }
+
+                // Migajas salteadas a lo largo de todo el tramo (línea punteada), no solo un
+                // punto al inicio del comando: se reparten a intervalos fijos.
+                const ESPACIO_MIGAJA = 25;
+                const cantidad = Math.max(1, Math.round(Math.abs(steps) / ESPACIO_MIGAJA));
+                for (let p = 0; p < cantidad; p++) {
+                    const t = p / cantidad;
+                    if (util.stackFrame.modoFondoFijo) {
+                        this._agregarMigajaEn(
+                            util.stackFrame.xDesde + (util.stackFrame.xHasta - util.stackFrame.xDesde) * t,
+                            util.stackFrame.yDesde + (util.stackFrame.yHasta - util.stackFrame.yDesde) * t
+                        );
+                    } else {
+                        util.stackFrame.migajas.push({
+                            x: util.stackFrame.mundoDesdeX + (util.stackFrame.mundoHastaX - util.stackFrame.mundoDesdeX) * t,
+                            y: util.stackFrame.mundoDesdeY + (util.stackFrame.mundoHastaY - util.stackFrame.mundoDesdeY) * t
+                        });
+                        this._agregarMigaja();
+                    }
+                }
                 etiqueta = codigo === 'AV' ? `Avanzar ${valor} cm` : `Retroceder ${valor} cm`;
             } else if (codigo === 'GI') {
-                util.target.setDirection(util.target.direction - valor);
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction - valor;
                 etiqueta = `Girar izquierda ${valor}°`;
             } else if (codigo === 'GD') {
-                util.target.setDirection(util.target.direction + valor);
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction + valor;
                 etiqueta = `Girar derecha ${valor}°`;
             }
 
@@ -2446,12 +2649,24 @@ class Scratch3YourExtension {
 
         const avance = Math.min(util.stackFrame.timer.timeElapsed() / PASO_MS, 1);
         if (util.stackFrame.esMovimiento) {
-            util.stackFrame.mundoX = util.stackFrame.mundoDesdeX +
-                (util.stackFrame.mundoHastaX - util.stackFrame.mundoDesdeX) * avance;
-            util.stackFrame.mundoY = util.stackFrame.mundoDesdeY +
-                (util.stackFrame.mundoHastaY - util.stackFrame.mundoDesdeY) * avance;
-            this._posicionarTejas(util.stackFrame.mundoX, util.stackFrame.mundoY);
-            this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
+            if (util.stackFrame.modoFondoFijo) {
+                const x = util.stackFrame.xDesde + (util.stackFrame.xHasta - util.stackFrame.xDesde) * avance;
+                const y = util.stackFrame.yDesde + (util.stackFrame.yHasta - util.stackFrame.yDesde) * avance;
+                util.target.setXY(x, y);
+            } else {
+                util.stackFrame.mundoX = util.stackFrame.mundoDesdeX +
+                    (util.stackFrame.mundoHastaX - util.stackFrame.mundoDesdeX) * avance;
+                util.stackFrame.mundoY = util.stackFrame.mundoDesdeY +
+                    (util.stackFrame.mundoHastaY - util.stackFrame.mundoDesdeY) * avance;
+                this._posicionarTejas(util.stackFrame.mundoX, util.stackFrame.mundoY);
+                this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
+            }
+        } else {
+            // giro: interpolar la dirección en pequeños pasos, igual que el avance/retroceso,
+            // en vez de rotar de golpe en el primer tick del paso.
+            const direccion = util.stackFrame.direccionDesde +
+                (util.stackFrame.direccionHasta - util.stackFrame.direccionDesde) * avance;
+            util.target.setDirection(direccion);
         }
 
         if (avance < 1) {
@@ -2462,11 +2677,405 @@ class Scratch3YourExtension {
             if (util.stackFrame.indice < comandos.length) {
                 util.yield();
             } else {
-                util.stackFrame.migajas.push({x: util.stackFrame.mundoX, y: util.stackFrame.mundoY});
-                this._agregarMigaja();
-                this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
-                this.mostrarComandoActual(util, 'Listo');
+                if (!util.stackFrame.modoFondoFijo) {
+                    util.stackFrame.migajas.push({x: util.stackFrame.mundoX, y: util.stackFrame.mundoY});
+                    this._agregarMigaja();
+                    this._reposicionarMigajas(util.stackFrame.mundoX, util.stackFrame.mundoY, util.stackFrame.migajas);
+                }
+                this.mostrarComandoActual(util, '');
+                this._ocultarComandoActual(util);
+                this._establecerBotonListoVisible(true);
             }
+        }
+    };
+
+    /**
+    *  Igual que AttaSimularSecuencia (mismo formato de comandos ATINI...ATFIN, mismos
+    *  bloques AV/RE/GI/GD, mismo tween de avance/giro), pero pensado para el ejercicio
+    *  "ejercicio_parqueo": en vez de una cuadrícula infinita con cámara fija en el AttaBot,
+    *  aquí el escenario es un solo fondo fijo (el estacionamiento), así que el AttaBot se
+    *  mueve directamente en las coordenadas reales del escenario (sin acumulador de
+    *  "mundo" ni tejas que reposicionar). Al terminar la secuencia, evalúa si quedó dentro
+    *  de la zona de salida (ver _evaluarParqueo).
+    * @param {object} args - argumentos que Scratch le pasa al bloque
+    *   @property {string} mensaje - string de comandos a simular (mismo formato que "Concatenar comando")
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaSimularParqueo({mensaje},util){
+        const PASO_MS = 900;
+
+        if (typeof util.stackFrame.comandos === 'undefined') {
+            let cuerpo = String(mensaje);
+            if (cuerpo.indexOf('ATINI') === 0) {
+                cuerpo = cuerpo.slice(5);
+            }
+            const finIdx = cuerpo.lastIndexOf('ATFIN');
+            if (finIdx !== -1) {
+                cuerpo = cuerpo.slice(0, finIdx);
+            }
+            const comandos = [];
+            for (let i = 0; i + 5 <= cuerpo.length; i += 5) {
+                comandos.push({
+                    codigo: cuerpo.substr(i, 2),
+                    valor: parseInt(cuerpo.substr(i + 2, 3), 10)
+                });
+            }
+            util.stackFrame.comandos = comandos;
+            util.stackFrame.indice = 0;
+            util.stackFrame.timer = null;
+            util.stackFrame.logrado = false;
+            util.target.setXY(ATTA_PARQUEO_INICIO_X, ATTA_PARQUEO_INICIO_Y);
+            util.target.setDirection(ATTA_PARQUEO_INICIO_DIR);
+            this._borrarMigajas();
+            this.mostrarResultadoParqueo(util, '');
+            this._establecerFondoDesvanecido(false);
+        }
+
+        const comandos = util.stackFrame.comandos;
+        if (util.stackFrame.indice >= comandos.length) {
+            return; // secuencia terminada
+        }
+
+        if (!util.stackFrame.timer) {
+            const {codigo, valor} = comandos[util.stackFrame.indice];
+            util.stackFrame.esMovimiento = (codigo === 'AV' || codigo === 'RE');
+            let etiqueta = '';
+
+            if (util.stackFrame.esMovimiento) {
+                const distancia = codigo === 'AV' ? valor : -valor;
+                const steps = 5 * distancia;
+                const radians = MathUtil.degToRad(90 - util.target.direction);
+                util.stackFrame.xDesde = util.target.x;
+                util.stackFrame.yDesde = util.target.y;
+                util.stackFrame.xHasta = util.target.x + steps * Math.cos(radians);
+                util.stackFrame.yHasta = util.target.y + steps * Math.sin(radians);
+
+                // migajas salteadas a lo largo del tramo, como en AttaSimularSecuencia, pero
+                // colocadas directo en coordenadas reales del escenario (sin reposicionar
+                // después, porque aquí no hay cámara que siga al AttaBot).
+                const ESPACIO_MIGAJA = 25;
+                const cantidad = Math.max(1, Math.round(Math.abs(steps) / ESPACIO_MIGAJA));
+                for (let p = 0; p < cantidad; p++) {
+                    const t = p / cantidad;
+                    this._agregarMigajaEn(
+                        util.stackFrame.xDesde + (util.stackFrame.xHasta - util.stackFrame.xDesde) * t,
+                        util.stackFrame.yDesde + (util.stackFrame.yHasta - util.stackFrame.yDesde) * t
+                    );
+                }
+                etiqueta = codigo === 'AV' ? `Avanzar ${valor} cm` : `Retroceder ${valor} cm`;
+            } else if (codigo === 'GI') {
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction - valor;
+                etiqueta = `Girar izquierda ${valor}°`;
+            } else if (codigo === 'GD') {
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction + valor;
+                etiqueta = `Girar derecha ${valor}°`;
+            }
+
+            this.mostrarComandoActual(util, etiqueta);
+            util.stackFrame.timer = new Timer();
+            util.stackFrame.timer.start();
+        }
+
+        const avance = Math.min(util.stackFrame.timer.timeElapsed() / PASO_MS, 1);
+        if (util.stackFrame.esMovimiento) {
+            const x = util.stackFrame.xDesde + (util.stackFrame.xHasta - util.stackFrame.xDesde) * avance;
+            const y = util.stackFrame.yDesde + (util.stackFrame.yHasta - util.stackFrame.yDesde) * avance;
+            util.target.setXY(x, y);
+
+            // si en cualquier punto del recorrido el AttaBot pasa por la zona de salida,
+            // cuenta como logrado (no hace falta terminar la secuencia justo encima).
+            const dx = x - ATTA_PARQUEO_META_X;
+            const dy = y - ATTA_PARQUEO_META_Y;
+            if (Math.sqrt(dx * dx + dy * dy) <= ATTA_PARQUEO_META_RADIO) {
+                util.stackFrame.logrado = true;
+            }
+        } else {
+            const direccion = util.stackFrame.direccionDesde +
+                (util.stackFrame.direccionHasta - util.stackFrame.direccionDesde) * avance;
+            util.target.setDirection(direccion);
+        }
+
+        if (avance < 1) {
+            util.yield();
+        } else {
+            util.stackFrame.timer = null;
+            util.stackFrame.indice++;
+            if (util.stackFrame.indice < comandos.length) {
+                util.yield();
+            } else {
+                this.mostrarComandoActual(util, '');
+                this._ocultarComandoActual(util);
+                this._establecerBotonListoVisible(true);
+                this._evaluarParqueo(util);
+            }
+        }
+    };
+
+    /**
+    *  Reinicia el ejercicio de parqueo: regresa al AttaBot a la casilla de inicio (con la
+    *  dirección inicial), borra las migajas de una simulación anterior y limpia el mensaje
+    *  de resultado. Pensado para llamarse al presionar la banderita verde / reiniciar,
+    *  antes de que el usuario haya enviado ningún comando.
+    * @param {object} args - el bloque no recibe argumentos
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaReiniciarParqueo(args, util){
+        util.target.setXY(ATTA_PARQUEO_INICIO_X, ATTA_PARQUEO_INICIO_Y);
+        util.target.setDirection(ATTA_PARQUEO_INICIO_DIR);
+        this._borrarMigajas();
+        this.mostrarComandoActual(util, '');
+        this._ocultarComandoActual(util);
+        this.mostrarResultadoParqueo(util, '');
+        this._establecerBotonListoVisible(false);
+        this._establecerFondoDesvanecido(true);
+    };
+
+    /**
+    *  Simula la "Carrera en el parque": igual a AttaSimularParqueo (mismo formato de
+    *  comandos AV/RE/GI/GD con avance animado), pero en vez de dejar migajas, usa el lápiz
+    *  para trazar el recorrido real, y en vez de una sola meta, exige pasar EN ORDEN por los
+    *  puestos de hidratación en ATTA_CARRERA_PARADAS (sin saltarse ninguno) antes de cerrar
+    *  la figura de vuelta en el punto de inicio.
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    *   @property {string} mensaje - secuencia de comandos armada por el Pendant (formato ATINI...ATFIN)
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaSimularCarrera({mensaje},util){
+        const PASO_MS = 900;
+
+        if (typeof util.stackFrame.comandos === 'undefined') {
+            let cuerpo = String(mensaje);
+            if (cuerpo.indexOf('ATINI') === 0) {
+                cuerpo = cuerpo.slice(5);
+            }
+            const finIdx = cuerpo.lastIndexOf('ATFIN');
+            if (finIdx !== -1) {
+                cuerpo = cuerpo.slice(0, finIdx);
+            }
+            const comandos = [];
+            for (let i = 0; i + 5 <= cuerpo.length; i += 5) {
+                comandos.push({
+                    codigo: cuerpo.substr(i, 2),
+                    valor: parseInt(cuerpo.substr(i + 2, 3), 10)
+                });
+            }
+            util.stackFrame.comandos = comandos;
+            util.stackFrame.indice = 0;
+            util.stackFrame.timer = null;
+            util.stackFrame.paradaEsperada = 0;
+            util.target.setXY(ATTA_CARRERA_INICIO_X, ATTA_CARRERA_INICIO_Y);
+            util.target.setDirection(ATTA_CARRERA_INICIO_DIR);
+            this.clear();
+            this.setPenColorToColor({COLOR: ATTA_CARRERA_COLOR_LAPIZ}, util);
+            this.setPenSizeTo({SIZE: ATTA_CARRERA_GROSOR_LAPIZ}, util);
+            this.penDown({}, util);
+            this.mostrarResultadoParqueo(util, '');
+            this._establecerFondoDesvanecido(false);
+        }
+
+        const comandos = util.stackFrame.comandos;
+        if (util.stackFrame.indice >= comandos.length) {
+            return; // secuencia terminada
+        }
+
+        if (!util.stackFrame.timer) {
+            const {codigo, valor} = comandos[util.stackFrame.indice];
+            util.stackFrame.esMovimiento = (codigo === 'AV' || codigo === 'RE');
+            let etiqueta = '';
+
+            if (util.stackFrame.esMovimiento) {
+                const distancia = codigo === 'AV' ? valor : -valor;
+                const steps = 5 * distancia;
+                const radians = MathUtil.degToRad(90 - util.target.direction);
+                util.stackFrame.xDesde = util.target.x;
+                util.stackFrame.yDesde = util.target.y;
+                util.stackFrame.xHasta = util.target.x + steps * Math.cos(radians);
+                util.stackFrame.yHasta = util.target.y + steps * Math.sin(radians);
+                etiqueta = codigo === 'AV' ? `Avanzar ${valor} cm` : `Retroceder ${valor} cm`;
+            } else if (codigo === 'GI') {
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction - valor;
+                etiqueta = `Girar izquierda ${valor}°`;
+            } else if (codigo === 'GD') {
+                util.stackFrame.direccionDesde = util.target.direction;
+                util.stackFrame.direccionHasta = util.target.direction + valor;
+                etiqueta = `Girar derecha ${valor}°`;
+            }
+
+            this.mostrarComandoActual(util, etiqueta);
+            util.stackFrame.timer = new Timer();
+            util.stackFrame.timer.start();
+        }
+
+        const avance = Math.min(util.stackFrame.timer.timeElapsed() / PASO_MS, 1);
+        if (util.stackFrame.esMovimiento) {
+            const x = util.stackFrame.xDesde + (util.stackFrame.xHasta - util.stackFrame.xDesde) * avance;
+            const y = util.stackFrame.yDesde + (util.stackFrame.yHasta - util.stackFrame.yDesde) * avance;
+            util.target.setXY(x, y); // el lápiz (penDown) traza la línea automáticamente al moverse
+
+            // solo cuenta si llega al PRÓXIMO puesto esperado, en orden: así no se puede
+            // saltar un puesto para "atajar" directo al siguiente.
+            if (util.stackFrame.paradaEsperada < ATTA_CARRERA_PARADAS.length) {
+                const parada = ATTA_CARRERA_PARADAS[util.stackFrame.paradaEsperada];
+                const dx = x - parada.x;
+                const dy = y - parada.y;
+                if (Math.sqrt(dx * dx + dy * dy) <= ATTA_CARRERA_RADIO) {
+                    util.stackFrame.paradaEsperada++;
+                    const numeroPuesto = util.stackFrame.paradaEsperada;
+                    if (numeroPuesto < ATTA_CARRERA_PARADAS.length) {
+                        this.mostrarResultadoParqueo(util, `¡Puesto ${numeroPuesto} alcanzado! 💧`);
+                    }
+                }
+            }
+        } else {
+            const direccion = util.stackFrame.direccionDesde +
+                (util.stackFrame.direccionHasta - util.stackFrame.direccionDesde) * avance;
+            util.target.setDirection(direccion);
+        }
+
+        if (avance < 1) {
+            util.yield();
+        } else {
+            util.stackFrame.timer = null;
+            util.stackFrame.indice++;
+            if (util.stackFrame.indice < comandos.length) {
+                util.yield();
+            } else {
+                this.mostrarComandoActual(util, '');
+                this._ocultarComandoActual(util);
+                this.penUp({}, util);
+                this._establecerBotonListoVisible(true);
+                this._evaluarCarrera(util);
+            }
+        }
+    };
+
+    /**
+    *  Reinicia la "Carrera en el parque": regresa a Carmen a la casilla de inicio, borra el
+    *  trazo de lápiz de un intento anterior y limpia el mensaje de resultado. Pensado para
+    *  llamarse al presionar la banderita verde / reiniciar, antes de enviar comandos.
+    * @param {object} args - el bloque no recibe argumentos
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaReiniciarCarrera(args, util){
+        util.target.setXY(ATTA_CARRERA_INICIO_X, ATTA_CARRERA_INICIO_Y);
+        util.target.setDirection(ATTA_CARRERA_INICIO_DIR);
+        this.clear();
+        this.mostrarComandoActual(util, '');
+        this._ocultarComandoActual(util);
+        this.mostrarResultadoParqueo(util, '');
+        this._establecerBotonListoVisible(false);
+        this._establecerFondoDesvanecido(true);
+    };
+
+    /**
+    *  Al terminar una secuencia de AttaSimularCarrera, revisa si Carmen alcanzó los 4 puestos
+    *  de ATTA_CARRERA_PARADAS en orden (sin saltarse ninguno) y muestra el resultado.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    _evaluarCarrera(util){
+        const logrado = util.stackFrame.paradaEsperada >= ATTA_CARRERA_PARADAS.length;
+        if (logrado) {
+            this.mostrarResultadoParqueo(util, '¡Reto cumplido! ¿Qué figura dibujaste?');
+        } else {
+            this.mostrarResultadoParqueo(util, 'Todavía no... ¡sigue intentando!');
+        }
+    };
+
+    /**
+    *  Versión expuesta como bloque público de _establecerFondoDesvanecido, para poder
+    *  usarla directamente desde cualquier script/proyecto (ej. en el flujo normal de
+    *  "enviar por BLE", que no pasa por AttaSimularParqueo/AttaReiniciarParqueo).
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    *   @property {boolean} desvanecido - true para desvanecer el fondo, false para fondo normal
+    */
+    AttaFondoDesvanecido({desvanecido}){
+        // Cast.toBoolean (no !!) porque un shadow de texto plano "false" sigue siendo un
+        // string no vacío, y !!'false' da true en JS. Cast.toBoolean sí entiende "false".
+        this._establecerFondoDesvanecido(Cast.toBoolean(desvanecido));
+    };
+
+    /**
+    *  Versión expuesta como bloque público de _establecerBotonListoVisible, para poder
+    *  usarla directamente desde cualquier script/proyecto (ej. el flujo de reinicio del
+    *  simulador general, que no pasa por AttaSimularParqueo/AttaReiniciarParqueo).
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    *   @property {boolean} visible - true para mostrar el botón "Listo", false para ocultarlo
+    */
+    AttaBotonListo({visible}){
+        this._establecerBotonListoVisible(Cast.toBoolean(visible));
+    };
+
+    /**
+    *  Aplica (o quita) el efecto "fantasma" sobre el FONDO del escenario (la Stage, no el
+    *  AttaBot ni los botones del Pendant, que son sprites aparte y no se ven afectados).
+    *  Se usa para que el fondo se vea tenue mientras se arma la secuencia de comandos con
+    *  los botones, y vuelva a verse nítido en cuanto empieza a correr la simulación.
+    * @param {boolean} desvanecido - true para desvanecer el fondo, false para fondo normal
+    */
+    _establecerFondoDesvanecido(desvanecido){
+        const stage = this.runtime.getTargetForStage();
+        if (!stage) return;
+        stage.setEffect('ghost', desvanecido ? ATTA_PARQUEO_FONDO_FANTASMA : 0);
+    };
+
+    /**
+    *  Muestra u oculta el sprite "BotonListo": el botón clickeable que aparece al terminar
+    *  la simulación del ejercicio de parqueo. Al hacer clic en él (ver su propio script en
+    *  el proyecto) reinicia el AttaBot sin borrar el último comando armado.
+    * @param {boolean} visible - true para mostrar el botón, false para ocultarlo
+    */
+    _establecerBotonListoVisible(visible){
+        const boton = this.runtime.getSpriteTargetByName('BotonListo');
+        if (!boton) return;
+        boton.setVisible(visible);
+        // setVisible(false) en scratch-vm no pide redibujar el escenario (solo lo hace al
+        // mostrar), así que sin esto el botón se queda pintado como "fantasma" hasta que
+        // algo más lo repinte. Se fuerza el redibujado para que desaparezca al instante.
+        this.runtime.requestRedraw();
+    };
+
+    /**
+    *  Oculta el monitor de la variable "Comando actual" apenas termina la simulación, para
+    *  que no se vea una etiqueta vacía (sin texto) junto al botón "LISTO" hasta que se
+    *  reinicie. Se reaprovecha al reiniciar (ver AttaReiniciarParqueo) por si acaso.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    _ocultarComandoActual(util){
+        const variable = util.target.lookupVariableByNameAndType('Comando actual', '');
+        if (!variable) return;
+        this.runtime.requestHideMonitor(variable.id);
+    };
+
+    /**
+    *  Al terminar una secuencia de AttaSimularParqueo, revisa si el AttaBot quedó dentro
+    *  del radio de la zona de salida del estacionamiento y muestra el resultado.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    _evaluarParqueo(util){
+        const dx = util.target.x - ATTA_PARQUEO_META_X;
+        const dy = util.target.y - ATTA_PARQUEO_META_Y;
+        const distancia = Math.sqrt(dx * dx + dy * dy);
+        const logrado = util.stackFrame.logrado || distancia <= ATTA_PARQUEO_META_RADIO;
+        if (logrado) {
+            this.mostrarResultadoParqueo(util, '¡Reto cumplido! 🚗');
+        } else {
+            this.mostrarResultadoParqueo(util, 'Todavía no... ¡sigue intentando!');
+        }
+    };
+
+    /**
+    *  Método auxiliar que actualiza la variable global "Resultado" (mensaje de éxito/fracaso
+    *  del ejercicio de parqueo), mostrada como aviso visual debajo del escenario.
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    * @param {string} texto - mensaje a mostrar; '' la deja vacía (se usa al reiniciar)
+    */
+    mostrarResultadoParqueo(util, texto){
+        const variable = util.target.lookupVariableByNameAndType('Resultado', '');
+        if (variable) {
+            variable.value = texto;
         }
     };
 
@@ -2509,6 +3118,27 @@ class Scratch3YourExtension {
         if (clon) {
             this.runtime.addTarget(clon);
             clon.goBehindOther(original);
+            clon.setSize(40);
+        }
+    };
+
+    /**
+    *  Igual que _agregarMigaja, pero para escenarios de fondo fijo (sin cámara que siga al
+    *  AttaBot, como "ejercicio_parqueo"): crea el clon y lo deja ubicado y visible de una
+    *  vez en (x, y), en vez de dejarlo invisible a la espera de _reposicionarMigajas.
+    * @param {number} x - posición X real en el escenario
+    * @param {number} y - posición Y real en el escenario
+    */
+    _agregarMigajaEn(x, y){
+        const original = this.runtime.getSpriteTargetByName('Migaja');
+        if (!original) return;
+        const clon = original.makeClone();
+        if (clon) {
+            this.runtime.addTarget(clon);
+            clon.goBehindOther(original);
+            clon.setSize(40);
+            clon.setXY(x, y);
+            clon.setVisible(true);
         }
     };
 
@@ -2592,6 +3222,25 @@ class Scratch3YourExtension {
     };
 
     /**
+    *  Indica si el escenario tiene puesto un fondo de imagen propio del proyecto (p. ej. una
+    *  pista o escena dibujada) en vez del fondo en blanco pensado para la cuadrícula infinita
+    *  del simulador general. Se usa en AttaSimularSecuencia para decidir si debe superponer la
+    *  cuadrícula (_prepararTejas/_posicionarTejas) o trabajar directamente sobre ese fondo, como
+    *  ya hacen AttaSimularParqueo/AttaSimularCarrera.
+    *  Convención: los fondos pensados para la cuadrícula se llaman "Cuadricula" o contienen esa
+    *  palabra (ver los backdrops "Cuadricula"/"CuadriculaSimulacion" del proyecto plantilla);
+    *  cualquier otro nombre de fondo se considera una imagen propia del proyecto.
+    * @returns {boolean} true si el fondo actual NO es uno de los fondos de cuadrícula
+    */
+    _hayFondoDeImagen(){
+        const stage = this.runtime.getTargetForStage();
+        if (!stage) return false;
+        const costume = stage.getCurrentCostume && stage.getCurrentCostume();
+        const nombre = costume && costume.name ? costume.name : '';
+        return !/cuadr[ií]cula/i.test(nombre);
+    };
+
+    /**
     *  Método auxiliar que mueve el sprite gráficamente (igual que el modo simulación de AttaAvanzar/AttaRetroceder)
     * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
     * @param {int} distancia_cm - distancia a mover (negativa para retroceder)
@@ -2668,6 +3317,22 @@ class Scratch3YourExtension {
     */ 
     AttaMensajeBLE (args,util){
         return this.varMensajeBle;
+    };
+
+    /**
+    *  Método para el bloque reportero que indica el estado de la conexión Bluetooth,
+    *  reutilizando la referencia al dispositivo ya conectado por AttaReconectar/AttaComandoBLE
+    *  (no abre ninguna conexión nueva, solo lee el estado actual).
+    *
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    * @return {string} 'Conectado' o 'Desconectado'
+    */
+    AttaEstadoBLE (args,util){
+        if (dispositivoBLE && dispositivoBLE.gatt && dispositivoBLE.gatt.connected) {
+            return 'Conectado';
+        }
+        return 'Desconectado';
     };
 
     //utilidades
@@ -3051,11 +3716,12 @@ async function escribirMensajeBLE(varMensajeBLE) {
         
         console.log("Mensaje escrito correctamente:", varMensajeBLE);
     } catch (error) {
+        // Sin alerta: si la transmisión falla (p.ej. el dispositivo salió de rango justo
+        // después de pasar el chequeo de conexión), se deja constancia solo en consola.
         console.error("Error en la comunicación BLE:", error);
-        alert("No se pudo transmitir al AttaBot: " + error.message);
     }
-        
-};    //FuncionBLE FInal 
+
+};    //FuncionBLE FInal
 
  
     //Pedir y abrir archivos INICIO

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <title>Fondo del mapa - Parque (solo escenario, sin personajes ni UI)</title>
+
+  <defs>
+    <clipPath id="marco-redondeado">
+      <rect x="0" y="0" width="480" height="360" rx="20" ry="20"/>
+    </clipPath>
+  </defs>
+
+  <g>
+
+    <!-- ===================== BASE DEL PARQUE (todo el lienzo es cesped) ===================== -->
+    <rect x="0" y="0" width="480" height="360" rx="20" ry="20" fill="#8EB23D"/>
+
+    <!-- ===================== LAGUNAS ===================== -->
+    <g id="lagunas" fill="#49C9C4">
+      <!-- laguna recortada en la esquina superior izquierda -->
+      <circle cx="40" cy="28" r="34"/>
+      <!-- laguna pequeña central -->
+      <ellipse cx="280" cy="200" rx="16" ry="10"/>
+      <!-- laguna esquina inferior izquierda -->
+      <ellipse cx="45" cy="312" rx="26" ry="17"/>
+      <!-- laguna esquina inferior derecha -->
+      <ellipse cx="452" cy="317" rx="29" ry="19"/>
+    </g>
+
+    <!-- ===================== CAMINOS PEATONALES CURVOS (trenzados en el centro) ===================== -->
+    <g id="caminos-borde" fill="none" stroke="#C9A96E" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+      <path d="M 0 112 C 70 112, 110 150, 168 193 C 230 160, 330 70, 480 88"/>
+      <path d="M 0 232 C 60 215, 110 210, 168 193 C 230 230, 340 170, 480 173 C 480 220, 470 260, 480 308"/>
+      <path d="M 0 308 C 80 300, 170 285, 240 298 C 320 312, 400 330, 480 350"/>
+    </g>
+    <g id="caminos" fill="none" stroke="#E7E0CC" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 0 112 C 70 112, 110 150, 168 193 C 230 160, 330 70, 480 88"/>
+      <path d="M 0 232 C 60 215, 110 210, 168 193 C 230 230, 340 170, 480 173 C 480 220, 470 260, 480 308"/>
+      <path d="M 0 308 C 80 300, 170 285, 240 298 C 320 312, 400 330, 480 350"/>
+    </g>
+    <!-- nudo donde los dos caminos superiores se cruzan -->
+    <circle cx="168" cy="193" r="11" fill="#E7E0CC"/>
+
+    <!-- ===================== ARBUSTOS ===================== -->
+    <g id="arbustos">
+      <g transform="translate(90,28)">
+        <ellipse cx="0" cy="0" rx="13" ry="9" fill="#3E8C33"/>
+        <ellipse cx="-8" cy="1" rx="8" ry="6" fill="#468F3A"/>
+        <ellipse cx="8" cy="1" rx="8" ry="6" fill="#468F3A"/>
+      </g>
+    </g>
+
+    <!-- ===================== ÁRBOLES (copas redondas) ===================== -->
+    <g id="arboles-redondos">
+      <g transform="translate(40,18)">
+        <rect x="-3" y="7" width="6" height="12" fill="#7A5230"/>
+        <circle cx="0" cy="0" r="18" fill="#2F7A2B"/>
+        <circle cx="-8" cy="-5" r="10" fill="#3C8D37"/>
+        <circle cx="8" cy="-4" r="10" fill="#3C8D37"/>
+      </g>
+      <g transform="translate(312,117)">
+        <rect x="-3" y="7" width="6" height="12" fill="#7A5230"/>
+        <circle cx="0" cy="0" r="16" fill="#2F7A2B"/>
+        <circle cx="-7" cy="-4" r="9" fill="#3C8D37"/>
+        <circle cx="7" cy="-4" r="9" fill="#3C8D37"/>
+      </g>
+    </g>
+
+    <!-- ===================== ÁRBOLES (tipo pino, en esquinas) ===================== -->
+    <g id="arboles-pino" fill="#2E7D32">
+      <g transform="translate(458,32)">
+        <rect x="-2" y="10" width="4" height="8" fill="#6E4524"/>
+        <polygon points="0,-20 11,8 -11,8"/>
+        <polygon points="0,-10 9,12 -9,12"/>
+      </g>
+      <g transform="translate(90,345)">
+        <rect x="-2" y="10" width="4" height="8" fill="#6E4524"/>
+        <polygon points="0,-18 10,7 -10,7"/>
+        <polygon points="0,-9 8,11 -8,11"/>
+      </g>
+      <g transform="translate(460,345)">
+        <rect x="-2" y="10" width="4" height="8" fill="#6E4524"/>
+        <polygon points="0,-20 11,8 -11,8"/>
+        <polygon points="0,-10 9,12 -9,12"/>
+      </g>
+    </g>
+
+    <!-- ===================== ÁRBOL (copa redonda, esquina inferior izquierda) ===================== -->
+    <g id="arbol-extra" transform="translate(36,348)">
+      <rect x="-3" y="7" width="6" height="12" fill="#7A5230"/>
+      <circle cx="0" cy="0" r="16" fill="#2F7A2B"/>
+      <circle cx="-7" cy="-4" r="9" fill="#3C8D37"/>
+      <circle cx="7" cy="-4" r="9" fill="#3C8D37"/>
+    </g>
+
+    <!-- ===================== BANCAS DE MADERA ===================== -->
+    <g id="bancas">
+      <g transform="translate(70,180) rotate(-15)">
+        <rect x="-16" y="-3" width="32" height="6" rx="1.5" fill="#D8B089"/>
+        <rect x="-16" y="3" width="32" height="3" rx="1" fill="#B88A5C"/>
+        <rect x="-13" y="6" width="3" height="6" fill="#6E4524"/>
+        <rect x="10" y="6" width="3" height="6" fill="#6E4524"/>
+      </g>
+      <g transform="translate(450,130) rotate(20)">
+        <rect x="-16" y="-3" width="32" height="6" rx="1.5" fill="#D8B089"/>
+        <rect x="-16" y="3" width="32" height="3" rx="1" fill="#B88A5C"/>
+        <rect x="-13" y="6" width="3" height="6" fill="#6E4524"/>
+        <rect x="10" y="6" width="3" height="6" fill="#6E4524"/>
+      </g>
+    </g>
+
+    <!-- ===================== CUADRÍCULA 6x4 (líneas blancas finas semitransparentes) ===================== -->
+    <g id="cuadricula" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.55">
+      <line x1="80" y1="0" x2="80" y2="360"/>
+      <line x1="160" y1="0" x2="160" y2="360"/>
+      <line x1="240" y1="0" x2="240" y2="360"/>
+      <line x1="320" y1="0" x2="320" y2="360"/>
+      <line x1="400" y1="0" x2="400" y2="360"/>
+      <line x1="0" y1="90" x2="480" y2="90"/>
+      <line x1="0" y1="180" x2="480" y2="180"/>
+      <line x1="0" y1="270" x2="480" y2="270"/>
+    </g>
+  </g>
+
+  <!-- ===================== BORDE EXTERIOR REDONDEADO ===================== -->
+  <rect x="1" y="1" width="478" height="358" rx="19" ry="19" fill="none" stroke="#1E1E1E" stroke-width="2"/>
+</svg>
