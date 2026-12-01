@@ -105,8 +105,8 @@ const URIHerramienta = URILapizActivado  ;
 const URIExportar2BOTString =  URIMensajeBLE ;
 const URIImportarDeBOTString = URIMensajeBLE  ; 
 
-const URIIconoExtension = URIIconoBloques;
 const URIIconoBloques = 'data:image/png;base64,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';
+const URIIconoExtension = URIIconoBloques;
 // fin de URIs
 
 /**
@@ -3429,10 +3429,69 @@ class Scratch3YourExtension {
     * 
     */ 
 
-    async AttaImportarDeBOTString(args,util){
-        const arrayStringImportado = await leerArrayDesdeDat();
-        let idBloqueActual = util.thread.peekStack();
-        let idBloqueNuevo = uid();  
+    AttaImportarDeBOTString(args,utilOriginal){
+        // El bloque solo abre el selector de archivos y termina enseguida: si se quedara
+        // esperando el archivo, un segundo clic en el bloque lo DETENDRÍA (así funciona
+        // Scratch con los scripts en ejecución) y el selector ya no se abriría.
+        // `util` es compartido por todos los hilos, así que se guardan ya el sprite y el bloque.
+        const util = {target: utilOriginal.target, runtime: utilOriginal.runtime};
+        const idBloqueSombrero = utilOriginal.thread.peekStack();
+        leerArrayDesdeDat()
+            .then(arrayStringImportado => {
+                console.log('Importar de la APP: comandos leídos', arrayStringImportado);
+                this._crearBloquesImportados(arrayStringImportado, idBloqueSombrero, util);
+            })
+            .catch(error => {
+                console.error('Importar de la APP:', error);
+                if (!/No se seleccion/.test(error.message)) {
+                    alert('No se pudo importar el archivo: ' + error.message);
+                }
+            });
+    };
+
+    /**
+    *  Crea en el sprite los bloques correspondientes a los comandos leídos del archivo.
+    * @param {array} arrayStringImportado - comandos (p. ej. ["AV030","GD090"])
+    * @param {string} idBloqueSombrero - id del bloque "Importar de la APP"
+    * @param {object} util - {target, runtime} del sprite donde está el bloque de importar
+    */
+    _crearBloquesImportados(arrayStringImportado, idBloqueSombrero, util){
+
+        // Los bloques importados se crean como un script APARTE (no pegados al bloque de
+        // importar): en el simulador el bloque de importar es parte del proyecto y está
+        // oculto, y todo lo que cuelga de él también quedaría oculto.
+        // Si ya había una importación anterior en este sprite, se reemplaza.
+        const bloques = util.target.blocks;
+        const bloqueSombrero = bloques._blocks[idBloqueSombrero];
+        if (bloqueSombrero && bloqueSombrero.next) { // importaciones de la versión anterior
+            const idAnterior = bloqueSombrero.next;
+            bloqueSombrero.next = null;
+            bloques.deleteBlock(idAnterior);
+        }
+        if (!this.scriptsImportados) this.scriptsImportados = {};
+        const idImportadoAnterior = this.scriptsImportados[util.target.id];
+        if (idImportadoAnterior && bloques._blocks[idImportadoAnterior]) {
+            bloques.deleteBlock(idImportadoAnterior);
+        }
+        // Inicio del script importado:
+        //   al presionar bandera
+        //   Modo de transmisión de comandos al AttaBot { ...bloques del archivo... }
+        // (la parte final, que lanza la simulación, se agrega al terminar el for)
+        const idBandera = uid();
+        const idComandoBLE = uid();
+        this._crearBloque(util, 'event_whenflagclicked', {
+            id: idBandera, next: idComandoBLE, topLevel: true,
+            x: bloqueSombrero && typeof bloqueSombrero.x === 'number' ? bloqueSombrero.x : 0,
+            y: (bloqueSombrero && typeof bloqueSombrero.y === 'number' ? bloqueSombrero.y : 0) + 80
+        });
+        this._crearBloque(util, idExtension + '_AttaComandoBLE', {
+            id: idComandoBLE, parent: idBandera,
+            inputs: {SUBSTACK: {name: 'SUBSTACK', block: null, shadow: null}}
+        });
+        this.scriptsImportados[util.target.id] = idBandera;
+
+        let idBloqueActual = idComandoBLE;
+        let idBloqueNuevo = uid();
         let comandoExtraido;
         let instruccionExtraido;
         let valorExtraido;
@@ -3447,7 +3506,7 @@ class Scratch3YourExtension {
         let indiceBifurcacion=0;
         // flujo de bifurcaiones
         let esFor = false;
-        let esPrimeroEnRama = false;
+        let esPrimeroEnRama = true; // el primer bloque va dentro del bloque C de transmisión
         let esFinBifurcacion = false;
         let tieneInput =true;
         
@@ -3550,10 +3609,117 @@ class Scratch3YourExtension {
                 esPrimeroEnRama = true;
             };            
             
-        } // fin for 
- 
- 
+        } // fin for
+
+        this._agregarFinalDeSimulacion(idComandoBLE, util);
+        util.target.blocks.resetCache();
+        util.runtime.emit('BLOCKS_NEED_UPDATE');
     }; // Fin AttaImportarDeBOTString
+
+    /**
+    *  Crea un bloque en el sprite (registro de scratch-vm) con valores por defecto.
+    * @param {object} util - {target, runtime}
+    * @param {string} opcode - tipo de bloque
+    * @param {object} opciones - id, parent, next, inputs, fields, topLevel, shadow, x, y
+    * @returns {string} id del bloque creado
+    */
+    _crearBloque(util, opcode, opciones = {}){
+        const bloque = {
+            id: opciones.id || uid(),
+            opcode,
+            inputs: opciones.inputs || {},
+            fields: opciones.fields || {},
+            next: opciones.next || null,
+            topLevel: !!opciones.topLevel,
+            parent: opciones.parent || null,
+            shadow: !!opciones.shadow
+        };
+        if (bloque.topLevel) {
+            bloque.x = opciones.x || 0;
+            bloque.y = opciones.y || 0;
+        }
+        util.target.blocks.createBlock(bloque);
+        return bloque.id;
+    };
+
+    /**
+    *  Crea una entrada de texto cuyo valor es el reportero "Mensaje BLE" de la extensión
+    *  (la secuencia ATINI...ATFIN que arma el bloque de transmisión).
+    * @param {object} util - {target, runtime}
+    * @param {string} idPadre - bloque que recibe la entrada
+    * @param {string} nombreEntrada - nombre de la entrada (p. ej. 'VALUE' o 'mensaje')
+    * @returns {object} la entrada lista para poner en `inputs`
+    */
+    _entradaMensajeBLE(util, idPadre, nombreEntrada){
+        const idSombra = this._crearBloque(util, 'text', {
+            parent: idPadre, shadow: true, fields: {TEXT: {name: 'TEXT', value: ''}}
+        });
+        const idReportero = this._crearBloque(util, idExtension + '_AttaMensajeBLE', {parent: idPadre});
+        return {name: nombreEntrada, block: idReportero, shadow: idSombra};
+    };
+
+    /**
+    *  Agrega después del bloque de transmisión lo que lanza la simulación al tocar la bandera:
+    *  - Proyecto tipo simulador_aplicación (tiene la variable "mensaje" y el mensaje
+    *    "SimularSecuencia"): igual que el botón PLAY del Pendant ->
+    *      dar a [mensaje] el valor (Mensaje BLE)  +  enviar [SimularSecuencia]
+    *    con una espera corta al inicio para que primero termine el reinicio que hace la
+    *    bandera en ese proyecto.
+    *  - Cualquier otro proyecto: Simular secuencia de comandos (Mensaje BLE).
+    * @param {string} idComandoBLE - id del bloque "Modo de transmisión de comandos"
+    * @param {object} util - {target, runtime}
+    */
+    _agregarFinalDeSimulacion(idComandoBLE, util){
+        const bloques = util.target.blocks._blocks;
+        const stage = util.runtime.getTargetForStage();
+        const variableMensaje = stage && stage.lookupVariableByNameAndType('mensaje', '');
+        const difusion = stage && stage.lookupBroadcastMsg(null, 'SimularSecuencia');
+
+        if (variableMensaje && difusion) {
+            const idBandera = bloques[idComandoBLE].parent;
+            // esperar 0.5 segundos (entre la bandera y el bloque de transmisión)
+            const idEspera = uid();
+            const idNumEspera = this._crearBloque(util, 'math_positive_number', {
+                parent: idEspera, shadow: true, fields: {NUM: {name: 'NUM', value: 0.5}}
+            });
+            this._crearBloque(util, 'control_wait', {
+                id: idEspera, parent: idBandera, next: idComandoBLE,
+                inputs: {DURATION: {name: 'DURATION', block: idNumEspera, shadow: idNumEspera}}
+            });
+            bloques[idBandera].next = idEspera;
+            bloques[idComandoBLE].parent = idEspera;
+
+            // dar a [mensaje] el valor (Mensaje BLE)
+            const idFijar = uid();
+            this._crearBloque(util, 'data_setvariableto', {
+                id: idFijar, parent: idComandoBLE,
+                fields: {VARIABLE: {name: 'VARIABLE', id: variableMensaje.id, value: variableMensaje.name, variableType: ''}},
+                inputs: {VALUE: this._entradaMensajeBLE(util, idFijar, 'VALUE')}
+            });
+            bloques[idComandoBLE].next = idFijar;
+
+            // enviar [SimularSecuencia]
+            const idEnviar = uid();
+            const idMenu = this._crearBloque(util, 'event_broadcast_menu', {
+                parent: idEnviar, shadow: true,
+                fields: {BROADCAST_OPTION: {name: 'BROADCAST_OPTION', id: difusion.id, value: difusion.name, variableType: 'broadcast_msg'}}
+            });
+            this._crearBloque(util, 'event_broadcast', {
+                id: idEnviar, parent: idFijar,
+                inputs: {BROADCAST_INPUT: {name: 'BROADCAST_INPUT', block: idMenu, shadow: idMenu}}
+            });
+            bloques[idFijar].next = idEnviar;
+        } else {
+            // Simular secuencia de comandos (Mensaje BLE)
+            const idSimular = uid();
+            this._crearBloque(util, idExtension + '_AttaSimularSecuencia', {
+                id: idSimular, parent: idComandoBLE,
+                inputs: {mensaje: this._entradaMensajeBLE(util, idSimular, 'mensaje')}
+            });
+            bloques[idComandoBLE].next = idSimular;
+        }
+    };
+
 
 /**
  * Método que crea objetos de registro de bloques de 1 entrada en Scratch-vm con máscaras de modificación de usuario de forma dinámica
@@ -3633,7 +3799,7 @@ class Scratch3YourExtension {
  */
 
     añadirBloquesAlStack(idBloqueActual,idBloqueNuevo,esPrimeroEnRama,util){
-        // 2. Modificar el `next` del bloque actual para apuntar al nuevo  
+        // 2. Modificar el `next` del bloque actual para apuntar al nuevo
         if(!esPrimeroEnRama){
             util.target.blocks._blocks[idBloqueActual].next = idBloqueNuevo;  
         }else{
@@ -3736,7 +3902,8 @@ function leerArrayDesdeDat() {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.dat';
+    input.accept = '.dat,.txt,.json';
+    input.addEventListener('cancel', () => reject(new Error('No se seleccionó ningún archivo.')));
     input.addEventListener('change', (event) => {
       const file = event.target.files[0];
       if (!file) {
@@ -3747,12 +3914,20 @@ function leerArrayDesdeDat() {
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const contenido = e.target.result;
-          const datos = JSON.parse(contenido);
-          if (!Array.isArray(datos)) {
-            throw new Error('El archivo no contiene un array JSON.');
+          // Se quita el BOM y espacios que algunos editores/apps agregan
+          const contenido = String(e.target.result).replace(/^﻿/, '').trim();
+          let datos;
+          if (contenido.charAt(0) === '[') {
+            datos = JSON.parse(contenido);
+          } else {
+            // También se acepta el texto plano "AV030GD090..." (con o sin ATINI/ATFIN)
+            const cuerpo = contenido.replace(/^"|"$/g, '').replace(/^ATINI/, '').replace(/ATFIN$/, '');
+            datos = cuerpo.match(/.{5}/g) || [];
           }
-          resolve(datos);
+          if (!Array.isArray(datos) || datos.length === 0) {
+            throw new Error('El archivo no contiene comandos.');
+          }
+          resolve(datos.map(c => String(c).trim().toUpperCase()));
         } catch (err) {
           reject(new Error('Error al parsear JSON: ' + err.message));
         }
