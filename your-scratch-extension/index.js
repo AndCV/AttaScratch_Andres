@@ -1482,9 +1482,33 @@ class Scratch3YourExtension {
 							type: ArgumentType.IMAGE,
 							dataURI: URIImportarDeBOTString,
 					},
-                        
-                    } 
-                }, // Fin Exportar2BOTString 
+
+                    }
+                }, // Fin ImportarDeBOTString
+
+                {
+                    // Bloque C: los comandos de adentro se guardan en un .dat para la APP
+                    opcode: 'AttaExportarALaApp',
+                    blockType: BlockType.LOOP,
+
+                    // label to display on the block
+                    text: '[Logo]Exportar a la APP [nombreArchivo].dat',
+
+                    terminal: false,
+                    filter: [ TargetType.SPRITE],
+
+                    // arguments used in the block
+                    arguments: {
+                        Logo: {
+                            type: ArgumentType.IMAGE,
+                            dataURI: URIExportar2BOTString,
+                        },
+                        nombreArchivo: {
+                            defaultValue: 'comandos',
+                            type: ArgumentType.STRING
+                        }
+                    }
+                }, // Fin ExportarALaApp
 
 
 
@@ -3367,6 +3391,30 @@ class Scratch3YourExtension {
     * 
     */ 
 
+    /**
+    *  Método del bloque C "Exportar a la APP [nombre].dat": recorre una vez los bloques de
+    *  adentro en modo transmisión (igual que "Modo de transmisión de comandos al AttaBot")
+    *  y al terminar descarga la secuencia como archivo .dat para la aplicación del AttaBot,
+    *  en el mismo formato que "Importar de la APP" lee (p. ej. ["AV030","GD090"]).
+    * @param {object} args - argumentos declarados del bloque en GetInfo().
+    *   @property {string} nombreArchivo - nombre del archivo (sin .dat)
+    * @param {object} util - objeto con métodos y valores varios que el motor de Scratch retorna a todas las extensiones
+    */
+    AttaExportarALaApp(args, util){
+        if (typeof util.stackFrame.loopCounter === 'undefined') {
+            util.stackFrame.loopCounter = -1; // primera ejecución: recorrer los bloques de adentro
+            this.varModoTransmision = true;
+            this.varMensajeBle = 'ATINI';
+            util.startBranch(1, true);
+        } else { // segunda ejecución: ya se concatenaron los comandos
+            this.varMensajeBle += 'ATFIN';
+            this.varModoTransmision = false;
+            let nombre = String(args.nombreArchivo).trim().replace(/\.dat$/i, '');
+            nombre = nombre.replace(/[\\/:*?"<>|]/g, '_') || 'comandos';
+            this.AttaExportar2BOTString({stringComando: this.varMensajeBle, nombreArchivo: nombre}, util);
+        }
+    };
+
     AttaExportar2BOTString(args, util){
         const stringComandoCompleto= args.stringComando;
         const largoComando =5;
@@ -3380,7 +3428,8 @@ class Scratch3YourExtension {
             BotString += '"'+ stringComandoIndividual + '"' + ',';            
         }
 
-        BotString = BotString.slice(0,-1) +"]";
+        // Sin comandos queda "[]" (antes quedaba "]", que no es un JSON válido)
+        BotString = (BotString.length > 1 ? BotString.slice(0,-1) : BotString) + "]";
         const nombreArchivo = args.nombreArchivo + '.dat'
         this.guardarArchivo(BotString, nombreArchivo); 
     };
